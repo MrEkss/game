@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fixed — симулятор неподвижного предмета</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #0b1a1f;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+        .game-wrapper {
+            background: #1c2e36;
+            padding: 20px;
+            border-radius: 32px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+            display: inline-block;
+            position: relative;
+        }
+        #game-container {
+            width: 900px;
+            height: 500px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+        }
+        .info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 14px;
+            padding: 0 8px;
+            color: #b3d9e8;
+            font-weight: 400;
+            letter-spacing: 0.3px;
+            font-size: 0.9rem;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .info span {
+            background: #0e1f26;
+            padding: 6px 18px;
+            border-radius: 40px;
+            box-shadow: inset 0 2px 3px rgba(0,0,0,0.5);
+            white-space: nowrap;
+        }
+        .info i {
+            font-style: normal;
+            color: #f5d98f;
+        }
+        .hint {
+            color: #7faab8;
+            font-size: 0.8rem;
+        }
+        .black-screen {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 900px;
+            height: 500px;
+            background: #000000;
+            border-radius: 20px;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            pointer-events: none;
+        }
+        .black-screen.active {
+            display: flex;
+            opacity: 1;
+            pointer-events: all;
+        }
+        .black-screen-text {
+            color: #ffffff;
+            font-size: 28px;
+            font-weight: 300;
+            text-align: center;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            letter-spacing: 2px;
+            text-shadow: 0 0 30px rgba(255,255,255,0.1);
+            padding: 40px;
+            line-height: 1.6;
+            animation: fadeText 2s ease;
+        }
+        .black-screen-sub {
+            color: rgba(255,255,255,0.3);
+            font-size: 14px;
+            margin-top: 20px;
+            letter-spacing: 4px;
+            font-weight: 300;
+            animation: fadeText 2.5s ease;
+        }
+        .black-screen .close-btn {
+            margin-top: 30px;
+            padding: 10px 30px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 20px;
+            color: #fff;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            letter-spacing: 1px;
+            animation: fadeText 3s ease;
+        }
+        .black-screen .close-btn:hover {
+            background: rgba(255,255,255,0.2);
+            border-color: rgba(255,255,255,0.4);
+            transform: scale(1.05);
+        }
+        .tutorial-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 900px;
+            height: 500px;
+            background: rgba(0, 0, 0, 0.92);
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 200;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            pointer-events: none;
+            padding: 40px;
+        }
+        .tutorial-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .tutorial-title {
+            color: #f5d98f;
+            font-size: 36px;
+            font-weight: 300;
+            margin-bottom: 20px;
+            letter-spacing: 4px;
+            text-shadow: 0 0 30px rgba(245, 217, 143, 0.1);
+        }
+        .tutorial-content {
+            color: #d4e9f0;
+            font-size: 18px;
+            line-height: 2;
+            text-align: center;
+            max-width: 600px;
+            font-weight: 300;
+        }
+        .tutorial-content span {
+            color: #f5d98f;
+            font-weight: 400;
+        }
+        .tutorial-content .key {
+            display: inline-block;
+            background: rgba(255,255,255,0.1);
+            padding: 2px 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.2);
+            font-size: 14px;
+            font-weight: 400;
+            color: #fff;
+            margin: 0 3px;
+        }
+        .tutorial-btn {
+            margin-top: 30px;
+            padding: 12px 40px;
+            background: rgba(245, 217, 143, 0.15);
+            border: 1px solid #f5d98f;
+            border-radius: 30px;
+            color: #f5d98f;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            letter-spacing: 2px;
+        }
+        .tutorial-btn:hover {
+            background: rgba(245, 217, 143, 0.25);
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(245, 217, 143, 0.1);
+        }
+        @keyframes fadeText {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        @media (max-width: 920px) {
+            #game-container {
+                width: 100%;
+                height: 400px;
+            }
+            .game-wrapper {
+                padding: 10px;
+                width: 95vw;
+            }
+            .black-screen, .tutorial-overlay {
+                width: calc(100% - 20px);
+                height: 400px;
+                top: 10px;
+                left: 10px;
+            }
+            .black-screen-text {
+                font-size: 20px;
+                padding: 20px;
+            }
+            .tutorial-title {
+                font-size: 28px;
+            }
+            .tutorial-content {
+                font-size: 15px;
+                padding: 0 20px;
+            }
+            .info {
+                font-size: 0.7rem;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            .info span {
+                padding: 4px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="game-wrapper">
+    <div id="game-container"></div>
+    
+    <div class="tutorial-overlay" id="tutorialOverlay">
+        <div class="tutorial-title">✦ FIXED ✦</div>
+        <div class="tutorial-content">
+            Вы — <span>неподвижный предмет</span>.<br>
+            Наблюдайте за миром и принимайте решения.<br><br>
+            <span class="key">Пробел</span> или <span class="key">Клик</span> — действие<br>
+            <span class="key">1</span> — камень &nbsp; <span class="key">2</span> — кокос<br>
+            <span class="key">M</span> — режим игры &nbsp; <span class="key">L</span> — смена локации
+        </div>
+        <button class="tutorial-btn" id="startGameBtn">↻ начать игру</button>
+    </div>
+    
+    <div class="black-screen" id="blackScreen">
+        <div class="black-screen-text">
+            🌑<br>
+            Вы ничего не видите,<br>
+            так как у вас нет глаз.
+        </div>
+        <div class="black-screen-sub">✦ вы — просто предмет ✦</div>
+        <button class="close-btn" id="closeBlackScreen">↻ продолжить в аркадном режиме</button>
+    </div>
+    
+    <div class="info">
+        <span>🌿 <i id="stateDisplay">камень</i></span>
+        <span class="hint">🖱️ пробел/клик — действие</span>
+        <span>⏱️ <i id="timeDisplay">00:00</i></span>
+        <span>🎯 <i id="itemDisplay">камень</i></span>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js">
+</script>
+
+<script>
+    (function() {
+        "use strict";
+
+        // ========== СОХРАНЕНИЕ ПРОГРЕССА ==========
+        const SAVE_KEY = 'fixed_game_save';
+        
+        function loadSave() {
+            try {
+                const data = localStorage.getItem(SAVE_KEY);
+                if (data) {
+                    const parsed = JSON.parse(data);
+                    return parsed;
+                }
+            } catch (e) {
+                console.warn('Не удалось загрузить сохранение:', e);
+            }
+            return null;
+        }
+        
+        function saveGame(gameTimeSeconds, score, gameMode, location, currentItem) {
+            try {
+                const data = {
+                    gameTimeSeconds: gameTimeSeconds || 0,
+                    score: score || 0,
+                    gameMode: gameMode || 'arcade',
+                    location: location || 'park',
+                    currentItem: currentItem || 'stone',
+                    timestamp: Date.now()
+                };
+                localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+            } catch (e) {
+                console.warn('Не удалось сохранить игру:', e);
+            }
+        }
+
+        // ========== КОНФИГ ==========
+        const CONFIG = {
+            type: Phaser.AUTO,
+            width: 900,
+            height: 500,
+            parent: 'game-container',
+            backgroundColor: '#1d3b44',
+            physics: { 
+                default: 'arcade', 
+                arcade: { 
+                    debug: false,
+                    gravity: { y: 0 }
+                } 
+            },
+            scene: {
+                preload: preload,
+                create: create,
+                update: update
+            }
+        };
+
+        let sceneRef;
+        let player;
+        let playerStateText;
+        let score = 0;
+        let gameMode = 'arcade';
+        let location = 'park';
+        let currentItem = 'stone';
+        let isBlackScreenActive = false;
+        let isTutorialShown = false;
+        let locationChangeCooldown = 0;
+        let gameStarted = false;
+        
+        // ========== СЧЁТЧИК ВРЕМЕНИ ==========
+        let gameTimeSeconds = 0;
+        let lastTimestamp = 0;
+        let saveInterval = null;
+
+        let eventActive = false;
+        let eventType = '';
+        let eventChoices = [];
+        let eventTimeout = null;
+        let eventTimers = [];
+
+        const stateDisplay = document.getElementById('stateDisplay');
+        const timeDisplay = document.getElementById('timeDisplay');
+        const itemDisplay = document.getElementById('itemDisplay');
+        const blackScreen = document.getElementById('blackScreen');
+        const closeBlackScreenBtn = document.getElementById('closeBlackScreen');
+        const tutorialOverlay = document.getElementById('tutorialOverlay');
+        const startGameBtn = document.getElementById('startGameBtn');
+
+        // ========== ЗАГРУЗКА СОХРАНЕНИЯ ==========
+        function loadSaveData() {
+            const save = loadSave();
+            if (save) {
+                gameTimeSeconds = save.gameTimeSeconds || 0;
+                score = save.score || 0;
+                gameMode = save.gameMode || 'arcade';
+                location = save.location || 'park';
+                currentItem = save.currentItem || 'stone';
+                return true;
+            }
+            return false;
+        }
+
+        // ========== UI ==========
+        function updateUI() {
+            if (stateDisplay && player) {
+                const state = player.getData('state') || 'камень';
+                stateDisplay.textContent = state;
+            }
+            
+            const hours = Math.floor(gameTimeSeconds / 3600);
+            const minutes = Math.floor((gameTimeSeconds % 3600) / 60);
+            const seconds = Math.floor(gameTimeSeconds % 60);
+            const hh = String(hours).padStart(2, '0');
+            const mm = String(minutes).padStart(2, '0');
+            const ss = String(seconds).padStart(2, '0');
+            
+            if (hours > 0) {
+                timeDisplay.textContent = `${hh}:${mm}:${ss}`;
+            } else {
+                timeDisplay.textContent = `${mm}:${ss}`;
+            }
+            
+            if (itemDisplay) {
+                const itemNames = { 'stone': 'камень', 'coconut': '🥥 кокос' };
+                itemDisplay.textContent = itemNames[currentItem] || 'камень';
+            }
+        }
+
+        // ========== ОБУЧЕНИЕ ==========
+        function showTutorial() {
+            tutorialOverlay.classList.add('active');
+            isTutorialShown = true;
+            if (sceneRef && sceneRef.input) {
+                sceneRef.input.keyboard.enabled = false;
+            }
+        }
+
+        function hideTutorial() {
+            tutorialOverlay.classList.remove('active');
+            gameStarted = true;
+            if (sceneRef && sceneRef.input) {
+                sceneRef.input.keyboard.enabled = true;
+            }
+            if (player) {
+                player.setData('state', gameMode === 'arcade' ? 'ожидание события' : 'тишина');
+                updateUI();
+            }
+            lastTimestamp = Date.now();
+            
+            // Сохраняем при старте
+            saveGame(gameTimeSeconds, score, gameMode, location, currentItem);
+        }
+
+        startGameBtn.addEventListener('click', hideTutorial);
+
+        // ========== ЧЁРНЫЙ ЭКРАН ==========
+        function showBlackScreen() {
+            isBlackScreenActive = true;
+            blackScreen.classList.add('active');
+            if (sceneRef && sceneRef.input) {
+                sceneRef.input.keyboard.enabled = false;
+            }
+        }
+
+        function hideBlackScreen() {
+            isBlackScreenActive = false;
+            blackScreen.classList.remove('active');
+            if (sceneRef && sceneRef.input) {
+                sceneRef.input.keyboard.enabled = true;
+            }
+            gameMode = 'arcade';
+            updateModeDisplay();
+            if (player) {
+                player.setData('state', 'аркадный режим');
+                updateUI();
+                sceneRef.time.delayedCall(1200, () => {
+                    if (player) {
+                        player.setData('state', 'ожидание события');
+                        updateUI();
+                    }
+                });
+            }
+            saveGame(gameTimeSeconds, score, gameMode, location, currentItem);
+        }
+
+        closeBlackScreenBtn.addEventListener('click', hideBlackScreen);
+
+        function updateModeDisplay() {
+            if (sceneRef) {
+                const infoText = sceneRef.children.list.find(child => 
+                    child.type === 'Text' && child.text && child.text.includes('📍')
+                );
+                if (infoText) {
+                    const displayName = getLocationDisplay();
+                    infoText.setText(`📍 ${displayName}  🎮 ${gameMode}`);
+                }
+            }
+        }
+
+        // ========== ТЕКСТУРЫ ==========
+        function createCoconutTexture(scene, key) {
+            const g = scene.make.graphics({ x: 0, y: 0 });
+            const cx = 32, cy = 32;
+            g.fillStyle(0x000000, 0.3);
+            g.fillEllipse(cx + 2, cy + 6, 24, 28);
+            g.fillStyle(0x6d4c2a, 1);
+            g.fillEllipse(cx, cy, 24, 28);
+            g.fillStyle(0x8B6B4A, 0.6);
+            g.fillEllipse(cx - 2, cy - 4, 20, 16);
+            g.fillStyle(0x5a3d1a, 0.3);
+            for (let i = 0; i < 12; i++) {
+                const angle = i * 0.6 + 0.1;
+                const x1 = cx + Math.sin(angle) * 14;
+                const y1 = cy + Math.cos(angle) * 16;
+                g.fillEllipse(x1, y1, 8, 2);
+            }
+            g.fillStyle(0x4a2d1a, 0.4);
+            g.fillEllipse(cx - 6, cy + 6, 8, 6);
+            g.fillEllipse(cx + 8, cy + 2, 6, 4);
+            g.fillStyle(0x3d2010, 0.8);
+            g.fillCircle(cx - 7, cy - 8, 3);
+            g.fillCircle(cx + 7, cy - 8, 3);
+            g.fillCircle(cx, cy - 3, 3);
+            g.fillStyle(0xffffff, 0.12);
+            g.fillEllipse(cx - 8, cy - 12, 10, 5);
+            g.fillStyle(0xffffff, 0.06);
+            g.fillEllipse(cx + 6, cy + 8, 8, 4);
+            g.generateTexture(key, 64, 64);
+            g.destroy();
+        }
+
+        function createStoneTexture(scene, key, color, highlight) {
+            const g = scene.make.graphics({ x: 0, y: 0 });
+            const cx = 32, cy = 32;
+            g.fillStyle(0x000000, 0.25);
+            g.fillCircle(cx + 2, cy + 4, 28);
+            g.fillStyle(color, 1);
+            g.fillCircle(cx, cy, 28);
+            g.fillStyle(0xffffff, 0.15);
+            g.fillCircle(cx - 6, cy - 8, 16);
+            g.fillStyle(0xffffff, 0.2);
+            g.fillCircle(cx - 10, cy - 12, 8);
+            g.fillStyle(0x000000, 0.12);
+            for (let i = 0; i < 6; i++) {
+                const angle = i * 1.0 + 0.3;
+                const x = cx + Math.sin(angle) * 18;
+                const y = cy + Math.cos(angle) * 18;
+                g.fillCircle(x, y, 2 + i % 3);
+            }
+            if (highlight) {
+                g.fillStyle(highlight, 0.2);
+                g.fillCircle(cx - 4, cy - 6, 6);
+                g.fillStyle(highlight, 0.1);
+                g.fillCircle(cx + 8, cy + 4, 4);
+            }
+            g.generateTexture(key, 64, 64);
+            g.destroy();
+        }
+
+        function getLocationDisplay() {
+            const baseNames = {
+                'park': 'парк',
+                'desert': 'пустыня',
+                'forest': 'лес'
+            };
+            
+            if (currentItem === 'coconut') {
+                const coconutNames = {
+                    'park': '🏝️ Пляж',
+                    'desert': '🏖️ Остров',
+                    'forest': '🌴 Джунгли'
+                };
+                return coconutNames[location] || location;
+            }
+            
+            return baseNames[location] || location;
+        }
+
+        // ========== ФОН ==========
+        function populateBackground(scene) {
+            const bgGroup = scene.add.group();
+            const isCoconut = (currentItem === 'coconut');
+
+            if (isCoconut) {
+                if (location === 'park') {
+                    const ocean = scene.add.graphics();
+                    ocean.fillStyle(0x1a7a8a, 1);
+                    ocean.fillRect(0, 370, CONFIG.width, 60);
+                    ocean.fillStyle(0x2a9aaa, 0.4);
+                    for (let i = 0; i < 30; i++) {
+                        const x = i * 30 + Math.sin(i * 0.5 + gameTimeSeconds * 0.01) * 15;
+                        ocean.fillEllipse(x, 385 + Math.sin(i * 0.7 + gameTimeSeconds * 0.005) * 8, 25, 5);
+                    }
+                    bgGroup.add(ocean);
+                    
+                    const sand = scene.add.graphics();
+                    sand.fillStyle(0xe8d5b0, 1);
+                    sand.fillRect(0, 430, CONFIG.width, 70);
+                    sand.fillStyle(0xf0e0c0, 0.5);
+                    for (let i = 0; i < 30; i++) {
+                        const x = i * 30 + Math.sin(i * 0.7) * 5;
+                        sand.fillEllipse(x, 440 + Math.sin(i * 0.5) * 4, 15, 4);
+                    }
+                    bgGroup.add(sand);
+                    
+                    for (let i = 0; i < 6; i++) {
+                        const x = 30 + i * 150 + Math.sin(i * 1.7) * 20;
+                        const palm = scene.add.graphics();
+                        palm.fillStyle(0x6d4c2a, 1);
+                        palm.fillRect(x - 3, 390, 6, 40);
+                        palm.fillStyle(0x5a3d1a, 0.5);
+                        for (let j = 0; j < 5; j++) {
+                            palm.fillRect(x - 3 + Math.sin(j * 1.5) * 2, 395 + j * 8, 6, 3);
+                        }
+                        palm.fillStyle(0x2d7a2d, 1);
+                        for (let j = 0; j < 7; j++) {
+                            const angle = j * 0.9 + i * 0.3;
+                            palm.fillEllipse(x + Math.sin(angle) * 35, 385 + Math.cos(angle) * 4, 22, 5);
+                        }
+                        palm.fillStyle(0x3d8a3d, 0.7);
+                        palm.fillEllipse(x - 8, 378, 18, 5);
+                        palm.fillEllipse(x + 8, 380, 18, 5);
+                        bgGroup.add(palm);
+                    }
+                    
+                    for (let i = 0; i < 6; i++) {
+                        const x = 50 + i * 140 + Math.sin(i * 1.3) * 15;
+                        const c = scene.add.graphics();
+                        c.fillStyle(0x8B6B4A, 0.5);
+                        c.fillEllipse(x, 440 + Math.sin(i * 0.7) * 5, 10, 12);
+                        c.fillStyle(0x6d4c2a, 0.3);
+                        c.fillEllipse(x + 2, 442 + Math.sin(i * 0.7) * 5, 6, 8);
+                        bgGroup.add(c);
+                    }
+                } else if (location === 'desert') {
+                    const sky = scene.add.graphics();
+                    sky.fillStyle(0x5aaa7a, 1);
+                    sky.fillRect(0, 0, CONFIG.width, 420);
+                    bgGroup.add(sky);
+                    
+                    const sand = scene.add.graphics();
+                    sand.fillStyle(0xc8b890, 1);
+                    sand.fillRect(0, 420, CONFIG.width, 80);
+                    sand.fillStyle(0xd8c8a0, 0.5);
+                    for (let i = 0; i < 30; i++) {
+                        const x = i * 30 + Math.sin(i * 0.8) * 8;
+                        sand.fillEllipse(x, 435 + Math.sin(i * 0.5) * 4, 18, 5);
+                    }
+                    bgGroup.add(sand);
+                    
+                    for (let i = 0; i < 5; i++) {
+                        const x = 50 + i * 180 + Math.sin(i * 2.1) * 20;
+                        const palm = scene.add.graphics();
+                        palm.fillStyle(0x5a3d1a, 1);
+                        palm.fillRect(x - 2, 400, 5, 30);
+                        palm.fillStyle(0x2d7a2d, 1);
+                        for (let j = 0; j < 6; j++) {
+                            const angle = j * 1.0 + i * 0.4;
+                            palm.fillEllipse(x + Math.sin(angle) * 30, 395 + Math.cos(angle) * 4, 20, 5);
+                        }
+                        bgGroup.add(palm);
+                    }
+                } else if (location === 'forest') {
+                    const jungle = scene.add.graphics();
+                    jungle.fillStyle(0x1a4a2a, 1);
+                    jungle.fillRect(0, 0, CONFIG.width, 430);
+                    bgGroup.add(jungle);
+                    
+                    const ground = scene.add.graphics();
+                    ground.fillStyle(0x2d5a2d, 1);
+                    ground.fillRect(0, 430, CONFIG.width, 70);
+                    ground.fillStyle(0x3d6a3d, 0.3);
+                    for (let i = 0; i < 25; i++) {
+                        const x = i * 36 + Math.sin(i * 0.7) * 8;
+                        ground.fillEllipse(x, 445 + Math.sin(i * 0.5) * 4, 10, 4);
+                    }
+                    bgGroup.add(ground);
+                    
+                    for (let i = 0; i < 7; i++) {
+                        const x = 20 + i * 130 + Math.sin(i * 2.5) * 15;
+                        const palm = scene.add.graphics();
+                        palm.fillStyle(0x4a2d1a, 1);
+                        palm.fillRect(x - 3, 380, 6, 50);
+                        palm.fillStyle(0x1a5a1a, 1);
+                        for (let j = 0; j < 8; j++) {
+                            const angle = j * 0.8 + i * 0.5;
+                            palm.fillEllipse(x + Math.sin(angle) * 38, 375 + Math.cos(angle) * 5, 24, 5);
+                        }
+                        palm.fillStyle(0x2a6a2a, 0.7);
+                        palm.fillEllipse(x - 10, 368, 20, 5);
+                        palm.fillEllipse(x + 10, 370, 20, 5);
+                        bgGroup.add(palm);
+                    }
+                    
+                    for (let i = 0; i < 8; i++) {
+                        const x = 30 + i * 110 + Math.sin(i * 1.3) * 25;
+                        const vine = scene.add.graphics();
+                        vine.fillStyle(0x2d5a2d, 0.5);
+                        for (let j = 0; j < 6; j++) {
+                            vine.fillEllipse(x + Math.sin(j * 0.9 + i) * 20, 80 + j * 25, 5, 10);
+                        }
+                        bgGroup.add(vine);
+                    }
+                }
+            } else {
+                if (location === 'park') {
+                    for (let i = 0; i < 14; i++) {
+                        const x = 20 + i * 65 + Math.sin(i * 2) * 12;
+                        const trunkHeight = 40 + i % 10;
+                        const y = 430 - trunkHeight;
+                        const tree = scene.add.graphics();
+                        tree.fillStyle(0x3a5f3a, 1);
+                        tree.fillRect(x - 4, y, 8, trunkHeight);
+                        tree.fillStyle(0x4f8a4f, 1);
+                        tree.fillCircle(x, y - 10, 22 + i % 12);
+                        tree.fillStyle(0x6aa86a, 0.6);
+                        tree.fillCircle(x + 6, y - 20, 14 + i % 8);
+                        bgGroup.add(tree);
+                    }
+                    for (let i = 0; i < 3; i++) {
+                        const x = 120 + i * 280;
+                        const b = scene.add.graphics();
+                        b.fillStyle(0x6b4f3c, 1);
+                        b.fillRect(x, 430, 70, 10);
+                        b.fillRect(x + 8, 410, 8, 30);
+                        b.fillRect(x + 54, 410, 8, 30);
+                        bgGroup.add(b);
+                    }
+                } else if (location === 'desert') {
+                    for (let i = 0; i < 10; i++) {
+                        const x = 40 + i * 90 + Math.sin(i) * 15;
+                        const c = scene.add.graphics();
+                        c.fillStyle(0x4e7a4e, 1);
+                        c.fillRect(x, 400, 12, 30);
+                        c.fillRect(x - 18, 410, 10, 20);
+                        c.fillRect(x + 18, 415, 10, 18);
+                        c.fillStyle(0x6fa86f, 0.7);
+                        c.fillCircle(x, 395, 8);
+                        bgGroup.add(c);
+                    }
+                } else if (location === 'forest') {
+                    for (let i = 0; i < 20; i++) {
+                        const x = 10 + i * 48 + Math.sin(i * 3) * 6;
+                        const trunkHeight = 60 + i % 20;
+                        const y = 430 - trunkHeight;
+                        const tree = scene.add.graphics();
+                        tree.fillStyle(0x2c4d2c, 1);
+                        tree.fillRect(x - 3, y, 6, trunkHeight);
+                        tree.fillStyle(0x3d7a3d, 1);
+                        tree.fillCircle(x, y - 10, 30 + i % 16);
+                        tree.fillStyle(0x5c9e5c, 0.6);
+                        tree.fillCircle(x - 10, y - 20, 18 + i % 8);
+                        bgGroup.add(tree);
+                    }
+                }
+            }
+
+            for (let i = 0; i < 8; i++) {
+                const x = 50 + i * 110 + Math.sin(i * 1.7) * 20;
+                const y = 450 + Math.sin(i * 0.9) * 6;
+                const stone = scene.add.graphics();
+                stone.fillStyle(0x6b6b6b, 0.8);
+                stone.fillCircle(x, y, 10 + i % 8);
+                stone.fillStyle(0x888888, 0.3);
+                stone.fillCircle(x - 4, y - 4, 5);
+                bgGroup.add(stone);
+            }
+
+            for (let i = 0; i < 5; i++) {
+                const x = 100 + i * 180 + Math.sin(i) * 30;
+                const y = 60 + i * 25 + Math.cos(i * 1.4) * 12;
+                const bird = scene.add.graphics();
+                bird.fillStyle(0x222222, 0.6);
+                bird.fillCircle(x, y, 4);
+                bird.fillCircle(x - 8, y - 2, 3);
+                bird.fillCircle(x + 8, y - 2, 3);
+                bgGroup.add(bird);
+            }
+
+            return bgGroup;
+        }
+
+        // ========== СОБЫТИЯ ==========
+        function generateEvent() {
+            if (eventActive || !sceneRef || isBlackScreenActive || !gameStarted) return;
+            const events = [
+                { type: 'ветер', choices: ['устоять', 'покатиться', 'сломаться'] },
+                { type: 'мальчик пинает', choices: ['упасть', 'покатиться', 'сломаться'] },
+                { type: 'собака', choices: ['устоять', 'покатиться', 'сломаться'] },
+                { type: 'дождь', choices: ['устоять', 'покатиться', 'сломаться'] }
+            ];
+            if (currentItem === 'coconut') {
+                events.push({ type: 'обезьяна хочет съесть', choices: ['устоять', 'покатиться', 'сломаться'] });
+                events.push({ type: 'прилив', choices: ['устоять', 'покатиться', 'сломаться'] });
+            }
+            const ev = Phaser.Utils.Array.GetRandom(events);
+            eventType = ev.type;
+            eventChoices = ev.choices;
+            eventActive = true;
+            if (player) {
+                player.setData('state', `⚠️ ${eventType}?`);
+                updateUI();
+            }
+        }
+
+        // ========== ДЕЙСТВИЕ ==========
+        function handleAction() {
+            if (isBlackScreenActive || !gameStarted) return;
+            if (!eventActive) {
+                if (gameMode === 'realistic' && player) {
+                    const states = ['созерцает закат', 'вдыхает воздух', 'слушает тишину', 'смотрит на облака'];
+                    const newState = Phaser.Utils.Array.GetRandom(states);
+                    player.setData('state', newState);
+                    updateUI();
+                }
+                return;
+            }
+            const randomChoice = Phaser.Utils.Array.GetRandom(eventChoices);
+            let success = false;
+            if (randomChoice === 'устоять' || randomChoice === 'упасть') success = true;
+            else success = Math.random() > 0.4;
+            if (success) {
+                score += 10;
+                if (player) player.setData('state', `✅ +10 (${randomChoice})`);
+            } else {
+                score = Math.max(0, score - 5);
+                if (player) player.setData('state', `❌ -5 (${randomChoice})`);
+            }
+            updateUI();
+            eventActive = false;
+            if (eventTimeout) {
+                eventTimeout.remove();
+                eventTimeout = null;
+            }
+            eventTimeout = sceneRef.time.delayedCall(1500, () => {
+                if (player) {
+                    player.setData('state', gameMode === 'arcade' ? 'ожидание события' : 'тишина');
+                    updateUI();
+                }
+                eventTimeout = null;
+            });
+            // Сохраняем после каждого действия
+            saveGame(gameTimeSeconds, score, gameMode, location, currentItem);
+        }
+
+        // ========== СМЕНА ПРЕДМЕТА ==========
+        function changeItem(item) {
+            if (currentItem === item || !sceneRef || !player || !gameStarted) return;
+            currentItem = item;
+            let texKey;
+            if (item === 'coconut') {
+                texKey = 'coconutTex';
+                if (!sceneRef.textures.exists('coconutTex')) {
+                    createCoconutTexture(sceneRef, 'coconutTex');
+                }
+            } else {
+                texKey = location === 'park' ? 'playerTex' : (location === 'desert' ? 'playerTex2' : 'playerTex3');
+            }
+            player.setTexture(texKey);
+            const itemNames = { 'stone': 'камень', 'coconut': '🥥 кокос' };
+            player.setData('state', itemNames[item]);
+            updateUI();
+            sceneRef.tweens.add({
+                targets: player,
+                scaleX: 1.2,
+                scaleY: 1.2,
+                duration: 150,
+                yoyo: true,
+                ease: 'Back.easeOut'
+            });
+            // Сохраняем
+            saveGame(gameTimeSeconds, score, gameMode, location, currentItem);
+            sceneRef.time.delayedCall(300, () => {
+                sceneRef.scene.restart();
+            });
+        }
+
+        // ========== СМЕНА ЛОКАЦИИ ==========
+        function changeLocation(direction) {
+            if (!gameStarted) return;
+            if (locationChangeCooldown > 0) {
+                if (player) {
+                    player.setData('state', `⏳ подождите ${Math.ceil(locationChangeCooldown)}с...`);
+                    updateUI();
+                }
+                return;
+            }
+            
+            const locs = ['park', 'desert', 'forest'];
+            let idx = locs.indexOf(location);
+            idx = (idx + direction + locs.length) % locs.length;
+            location = locs[idx];
+            
+            locationChangeCooldown = 10;
+            if (player) {
+                player.setData('state', `🔄 смена локации...`);
+                updateUI();
+            }
+            
+            eventActive = false;
+            if (eventTimeout) {
+                eventTimeout.remove();
+                eventTimeout = null;
+            }
+            if (isBlackScreenActive) hideBlackScreen();
+            
+            // Сохраняем
+            saveGame(gameTimeSeconds, score, gameMode, location, currentItem);
+            
+            sceneRef.time.delayedCall(100, () => {
+                sceneRef.scene.restart();
+            });
+        }
+
+        // ========== СЦЕНА ==========
+        function preload() {
+            const self = this;
+            createStoneTexture(self, 'playerTex', 0x8a7f6d, 0xffffff);
+            createStoneTexture(self, 'playerTex2', 0x7a8c6a, 0xc8d8b8);
+            createStoneTexture(self, 'playerTex3', 0x9b8c7a, 0xd4c4a8);
+            createCoconutTexture(self, 'coconutTex');
+        }
+
+        function create() {
+            sceneRef = this;
+            const scene = this;
+
+            // Загружаем сохранение
+            loadSaveData();
+
+            const isCoconut = (currentItem === 'coconut');
+            
+            let sky1, sky2;
+            if (isCoconut) {
+                if (location === 'park') sky1 = 0x4a9aaa, sky2 = 0x7ac0d0;
+                else if (location === 'desert') sky1 = 0x5aaa7a, sky2 = 0x8ad0a0;
+                else sky1 = 0x1a5a2a, sky2 = 0x3a7a4a;
+            } else {
+                sky1 = 0x294f5a, sky2 = 0x4f7e8a;
+            }
+            
+            const bg = scene.add.graphics();
+            bg.fillGradientStyle(sky1, sky1, sky2, sky2, 1);
+            bg.fillRect(0, 0, CONFIG.width, CONFIG.height);
+            bg.setDepth(-2);
+            
+            const ground = scene.add.graphics();
+            if (isCoconut) {
+                if (location === 'park') {
+                    ground.fillStyle(0xe8d5b0, 1);
+                    ground.fillRect(0, 430, CONFIG.width, 70);
+                } else if (location === 'desert') {
+                    ground.fillStyle(0xc8b890, 1);
+                    ground.fillRect(0, 430, CONFIG.width, 70);
+                } else {
+                    ground.fillStyle(0x2d5a2d, 1);
+                    ground.fillRect(0, 430, CONFIG.width, 70);
+                }
+            } else {
+                ground.fillStyle(0x3b5e4b, 1);
+                ground.fillRect(0, 430, CONFIG.width, 70);
+            }
+            ground.setDepth(-1);
+
+            populateBackground(scene);
+
+            // ========== ИГРОК ==========
+            const texKey = currentItem === 'coconut' ? 'coconutTex' : 
+                          (location === 'park' ? 'playerTex' : (location === 'desert' ? 'playerTex2' : 'playerTex3'));
+            
+            const playerScale = currentItem === 'coconut' ? 0.85 : 1.0;
+            const playerY = currentItem === 'coconut' ? 405 : 402;
+            
+            player = scene.physics.add.sprite(450, playerY, texKey);
+            player.setCollideWorldBounds(true);
+            const itemNames = { 'stone': 'камень', 'coconut': '🥥 кокос' };
+            player.setData('state', gameStarted ? (gameMode === 'arcade' ? 'ожидание события' : 'тишина') : itemNames[currentItem]);
+            player.setDepth(5);
+            player.setScale(playerScale);
+            player.setInteractive({ useHandCursor: true });
+            
+            const glow = scene.add.graphics();
+            glow.fillStyle(0xffffff, 0.05);
+            glow.fillCircle(0, 0, 45);
+            glow.setPosition(450, playerY);
+            glow.setDepth(4);
+
+            playerStateText = scene.add.text(0, -50, itemNames[currentItem] || 'камень', {
+                fontSize: '14px',
+                fill: '#f0f9e8',
+                backgroundColor: '#0a1c1f',
+                padding: { x: 10, y: 4 },
+                fontFamily: 'Segoe UI, sans-serif'
+            }).setOrigin(0.5, 0.5).setDepth(10);
+
+            scene.time.addEvent({
+                delay: 150,
+                callback: () => {
+                    if (player && playerStateText) {
+                        const state = player.getData('state') || 'камень';
+                        playerStateText.setText(state);
+                        playerStateText.x = player.x;
+                        playerStateText.y = player.y - 48;
+                        glow.setPosition(player.x, player.y);
+                        updateUI();
+                    }
+                },
+                loop: true
+            });
+
+            // ========== УПРАВЛЕНИЕ ==========
+            this.input.keyboard.on('keydown-SPACE', handleAction);
+            
+            this.input.on('pointerdown', function(pointer) {
+                if (isBlackScreenActive || !gameStarted) return;
+                const objects = scene.input.hitTestPointer(pointer);
+                if (objects && objects.length > 0) {
+                    for (let obj of objects) {
+                        if (obj === player) {
+                            handleAction();
+                            return;
+                        }
+                    }
+                }
+                handleAction();
+            });
+
+            this.input.keyboard.on('keydown-ONE', function() { changeItem('stone'); });
+            this.input.keyboard.on('keydown-TWO', function() { changeItem('coconut'); });
+
+            // ========== СЧЁТЧИК ВРЕМЕНИ ==========
+            this.time.addEvent({
+                delay: 100,
+                callback: () => {
+                    if (gameStarted && !isBlackScreenActive) {
+                        const now = Date.now();
+                        const delta = (now - lastTimestamp) / 1000;
+                        if (delta > 0 && delta < 1) {
+                            gameTimeSeconds += delta;
+                        }
+                        lastTimestamp = now;
+                        updateUI();
+                    }
+                    
+                    if (locationChangeCooldown > 0) {
+                        locationChangeCooldown -= 0.1;
+                        if (locationChangeCooldown <= 0) {
+                            locationChangeCooldown = 0;
+                            if (player && gameStarted) {
+                                player.setData('state', gameMode === 'arcade' ? 'ожидание события' : 'тишина');
+                                updateUI();
+                            }
+                        }
+                    }
+                },
+                loop: true
+            });
+
+            // ========== АВТОСОХРАНЕНИЕ (каждые 5 секунд) ==========
+            if (saveInterval) {
+                clearInterval(saveInterval);
+            }
+            saveInterval = setInterval(() => {
+                if (gameStarted) {
+                    saveGame(gameTimeSeconds, score, gameMode, location, currentItem);
+                }
+            }, 5000);
+
+            // ========== СОБЫТИЯ ==========
+            this.time.addEvent({
+                delay: 5000,
+                callback: () => {
+                    if (gameMode === 'arcade' && !eventActive && !isBlackScreenActive && gameStarted) {
+                        generateEvent();
+                    }
+                },
+                loop: true
+            });
+
+            this.time.addEvent({
+                delay: 16000,
+                callback: () => {
+                    if (gameMode === 'realistic' && !eventActive && !isBlackScreenActive && gameStarted && Math.random() > 0.5) {
+                        generateEvent();
+                    }
+                },
+                loop: true
+            });
+
+            if (!gameStarted) {
+                player.setData('state', 'нажмите "начать игру"');
+                updateUI();
+            }
+
+            // ========== ИНТЕРФЕЙС ==========
+            const displayName = getLocationDisplay();
+            
+            this.add.text(10, 10, 'Пробел/клик — действие', {
+                fontSize: '12px',
+                fill: '#d4e9f0',
+                backgroundColor: '#0e2329',
+                padding: { x: 10, y: 3 },
+                borderRadius: '10px'
+            }).setDepth(20);
+
+            this.add.text(10, 32, '1 — камень | 2 — кокос', {
+                fontSize: '11px',
+                fill: 'rgba(180, 210, 220, 0.5)',
+                backgroundColor: '#0e2329',
+                padding: { x: 8, y: 2 },
+                borderRadius: '10px'
+            }).setDepth(20);
+
+            const rightTexts = [
+                { text: `📍 ${displayName}  🎮 ${gameMode}`, y: 10, size: 12, key: 'location' },
+                { text: `🏆 ${score}`, y: 35, size: 14, key: 'score' }
+            ];
+            
+            rightTexts.forEach(item => {
+                const textObj = this.add.text(CONFIG.width - 10, item.y, item.text, {
+                    fontSize: `${item.size}px`,
+                    fill: item.y === 10 ? '#d4e9f0' : '#f5d98f',
+                    backgroundColor: '#0e2329',
+                    padding: { x: 10, y: 3 },
+                    borderRadius: '10px',
+                    align: 'right'
+                }).setDepth(20);
+                textObj.setOrigin(1, 0);
+                textObj.setData('uiKey', item.key);
+            });
+
+            this.time.addEvent({
+                delay: 200,
+                callback: () => {
+                    const children = sceneRef.children.list;
+                    children.forEach(child => {
+                        if (child.type === 'Text') {
+                            const key = child.getData('uiKey');
+                            if (key === 'score') {
+                                child.setText(`🏆 ${score}`);
+                            } else if (key === 'location') {
+                                const newDisplayName = getLocationDisplay();
+                                child.setText(`📍 ${newDisplayName}  🎮 ${gameMode}`);
+                            }
+                        }
+                    });
+                },
+                loop: true
+            });
+
+            // ========== РЕЖИМ ==========
+            this.input.keyboard.on('keydown-M', function() {
+                if (!gameStarted) return;
+                const newMode = (gameMode === 'arcade') ? 'realistic' : 'arcade';
+                if (newMode === 'realistic') {
+                    gameMode = newMode;
+                    showBlackScreen();
+                    if (player) {
+                        player.setData('state', 'темнота...');
+                        updateUI();
+                    }
+                } else {
+                    gameMode = 'arcade';
+                    if (player) {
+                        player.setData('state', 'аркадный режим');
+                        updateUI();
+                    }
+                    sceneRef.time.delayedCall(1200, () => {
+                        if (player) {
+                            player.setData('state', 'ожидание события');
+                            updateUI();
+                        }
+                    });
+                }
+                saveGame(gameTimeSeconds, score, gameMode, location, currentItem);
+            });
+
+            // ========== ЛОКАЦИЯ ==========
+            this.input.keyboard.on('keydown-L', function() {
+                if (!gameStarted) return;
+                changeLocation(1);
+            });
+
+            this.input.keyboard.on('keydown-SHIFT-L', function() {
+                if (!gameStarted) return;
+                changeLocation(-1);
+            });
+            
+            this.add.text(10, CONFIG.height - 20, 'M — режим | L — локация (10с задержка)', {
+                fontSize: '11px',
+                fill: 'rgba(180, 210, 220, 0.4)',
+                fontFamily: 'Segoe UI, sans-serif'
+            }).setDepth(20);
+
+            // ========== ОБУЧЕНИЕ ==========
+            // Если есть сохранение и игра уже начата ранее, пропускаем обучение
+            const save = loadSave();
+            if (save && save.gameTimeSeconds > 5) {
+                // Если играли больше 5 секунд, считаем что обучение пройдено
+                isTutorialShown = true;
+                gameStarted = true;
+                if (player) {
+                    player.setData('state', gameMode === 'arcade' ? 'ожидание события' : 'тишина');
+                    updateUI();
+                }
+                lastTimestamp = Date.now();
+            } else if (!isTutorialShown) {
+                showTutorial();
+            }
+            
+            lastTimestamp = Date.now();
+        }
+
+        function update(time, delta) {
+            if (player && !isBlackScreenActive && gameStarted) {
+                const rotSpeed = currentItem === 'coconut' ? 0.001 : 0.0005;
+                player.rotation = Math.sin(time * rotSpeed) * (currentItem === 'coconut' ? 0.03 : 0.015);
+            }
+        }
+
+        // ========== ЗАПУСК ==========
+        window.addEventListener('load', function() {
+            const game = new Phaser.Game(CONFIG);
+        });
+
+        // Сохраняем перед закрытием страницы
+        window.addEventListener('beforeunload', function() {
+            if (gameStarted) {
+                saveGame(gameTimeSeconds, score, gameMode, location, currentItem);
+            }
+            if (saveInterval) {
+                clearInterval(saveInterval);
+            }
+        });
+
+        window.__fixed = { 
+            setMode: (m) => { if (m === 'arcade' || m === 'realistic') gameMode = m; },
+            setItem: (i) => { if (i === 'stone' || i === 'coconut') currentItem = i; },
+            save: () => saveGame(gameTimeSeconds, score, gameMode, location, currentItem),
+            load: loadSave
+        };
+
+    })();
+</script>
+</body>
+</html>
